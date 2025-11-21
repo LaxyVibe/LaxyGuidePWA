@@ -18,10 +18,26 @@ export class DisplayItemService {
   }
 
   private static async fetchDisplayItemFiles(): Promise<string[]> {
-    // In a real implementation, you would need to fetch the directory listing
-    // For now, we'll start with known files and expand as needed
-    // This could be enhanced by maintaining an index file in your CMS
-    return ['sample-item.md']; // Start with the sample item
+    try {
+      // Use GitHub API to get directory contents
+      const response = await fetch('https://api.github.com/repos/LaxyVibe/LaxyGuideCMS/contents/content/displayItems');
+      if (!response.ok) {
+        console.warn('Could not fetch from GitHub API, falling back to known files');
+        return ['sample-item.md']; // Fallback to known files
+      }
+      
+      const files = await response.json();
+      if (Array.isArray(files)) {
+        return files
+          .filter((file: any) => file.name.endsWith('.md') && file.type === 'file')
+          .map((file: any) => file.name);
+      }
+      
+      return ['sample-item.md']; // Fallback
+    } catch (error) {
+      console.warn('Error fetching file list from GitHub API:', error);
+      return ['sample-item.md']; // Fallback to known files
+    }
   }
 
   public static async getDisplayItems(): Promise<DisplayItem[]> {
