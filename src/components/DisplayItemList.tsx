@@ -15,11 +15,13 @@ const DisplayItemList: React.FC = () => {
     const loadItems = async () => {
       try {
         setLoading(true);
+        console.log('Starting to load display items...');
         const displayItems = await DisplayItemService.getDisplayItems();
+        console.log('Loaded display items:', displayItems);
         setItems(displayItems);
       } catch (err) {
+        console.error('Error in loadItems:', err);
         setError('Failed to load display items');
-        console.error(err);
       } finally {
         setLoading(false);
       }
