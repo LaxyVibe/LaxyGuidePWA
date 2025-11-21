@@ -10,7 +10,7 @@ export interface DisplayItem {
   category: string;
   year: number;
   location: string;
-  coordinates: Coordinates;
+  coordinates?: Coordinates;
   tags: string[];
   images: string[];
   audio?: string;
@@ -25,7 +25,7 @@ export interface DisplayItemMeta {
   category: string;
   year: number;
   location: string;
-  coordinates: Coordinates;
+  coordinates?: Coordinates;
   tags: string[];
   images: string[];
   audio?: string;

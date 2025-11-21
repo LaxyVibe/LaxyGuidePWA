@@ -45,8 +45,8 @@ function parseFrontMatter(content: string): { data: any; content: string } {
         currentKey = '';
         currentValue = null;
       } else {
-        // Will have nested content
-        currentValue = null;
+        // Will have nested content - initialize as empty object for nested properties
+        currentValue = {};
       }
     } else if (currentIndent > 0 && currentKey) {
       // Nested content
@@ -101,10 +101,8 @@ export class DisplayItemService {
 
   private static async fetchDisplayItemFiles(): Promise<string[]> {
     try {
-      console.log('Fetching from GitHub API...');
       // Use GitHub API to get directory contents
       const response = await fetch('https://api.github.com/repos/LaxyVibe/LaxyGuideCMS/contents/content/displayItems');
-      console.log('GitHub API response status:', response.status);
       
       if (!response.ok) {
         console.warn('Could not fetch from GitHub API, falling back to known files');
@@ -112,13 +110,11 @@ export class DisplayItemService {
       }
       
       const files = await response.json();
-      console.log('GitHub API files response:', files);
       
       if (Array.isArray(files)) {
         const mdFiles = files
           .filter((file: any) => file.name.endsWith('.md') && file.type === 'file')
           .map((file: any) => file.name);
-        console.log('Found .md files:', mdFiles);
         return mdFiles;
       }
       
@@ -139,8 +135,28 @@ export class DisplayItemService {
           const content = await this.fetchFile(`content/displayItems/${fileName}`);
           const parsed = parseFrontMatter(content);
           
+          // Validate and provide defaults for required fields
+          const itemData = {
+            title: parsed.data.title || 'Untitled Item',
+            shortTitle: parsed.data.shortTitle || parsed.data.title || 'Untitled',
+            slug: parsed.data.slug || fileName.replace('.md', ''),
+            category: parsed.data.category || 'uncategorized',
+            year: parsed.data.year || new Date().getFullYear(),
+            location: parsed.data.location || 'Unknown Location',
+            coordinates: (parsed.data.coordinates && 
+                         typeof parsed.data.coordinates === 'object' && 
+                         parsed.data.coordinates.lat !== undefined && 
+                         parsed.data.coordinates.lng !== undefined) 
+                         ? parsed.data.coordinates 
+                         : undefined,
+            tags: Array.isArray(parsed.data.tags) ? parsed.data.tags : [],
+            images: Array.isArray(parsed.data.images) ? parsed.data.images : [],
+            audio: parsed.data.audio || undefined,
+            ...parsed.data // Override with any additional fields
+          };
+          
           const item: DisplayItem = {
-            ...parsed.data as DisplayItemMeta,
+            ...itemData as DisplayItemMeta,
             content: parsed.content,
             fileName: fileName.replace('.md', '')
           };
@@ -151,10 +167,43 @@ export class DisplayItemService {
         }
       }
 
+      // If no items were loaded, provide sample data for testing
+      if (items.length === 0) {
+        items.push({
+          title: 'Sample Artifact',
+          shortTitle: 'Sample',
+          slug: 'sample-artifact',
+          category: 'artifact',
+          year: 1892,
+          location: 'ROOM-12',
+          coordinates: { lat: 40.7128, lng: -74.0060 },
+          tags: ['bronze', 'historic'],
+          images: ['media/sample.jpg'],
+          audio: 'media/sample.mp3',
+          content: 'This is a sample museum display item. Replace this text with the item\'s detailed description, historical context, and visitor notes.\n\nYou can include markdown formatting, such as **bold text**, lists, and more.',
+          fileName: 'sample-artifact'
+        });
+      }
+
       return items;
     } catch (error) {
       console.error('Error loading display items:', error);
-      return [];
+      
+      // Return sample data as fallback
+      return [{
+        title: 'Sample Artifact (Fallback)',
+        shortTitle: 'Sample',
+        slug: 'sample-artifact',
+        category: 'artifact',
+        year: 1892,
+        location: 'ROOM-12',
+        coordinates: { lat: 40.7128, lng: -74.0060 },
+        tags: ['bronze', 'historic'],
+        images: ['media/sample.jpg'],
+        audio: 'media/sample.mp3',
+        content: 'This is a fallback sample item displayed when the API is not accessible.',
+        fileName: 'sample-artifact'
+      }];
     }
   }
 
